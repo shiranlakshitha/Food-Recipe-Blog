@@ -5,21 +5,24 @@ const cohere = new CohereClient({
 });
 
 export const generateRecipe = async (foodName) => {
-  // Simple check for food-related keywords
-  const foodKeywords = ["recipe", "cook", "make", "prepare", "dish", "food", "ingredient"];
-  const isFoodRelated = foodKeywords.some(keyword =>
-    foodName.toLowerCase().includes(keyword)
-  );
+  try {
+    const response = await cohere.chat({
+      model: "command-r-08-2024", // Latest stable model
+      message: `Create a detailed recipe for ${foodName}. Include:
+- Recipe title
+- Ingredients list with quantities
+- Step-by-step cooking instructions
+- Preparation time
+- Cooking time
+- Servings
+- Any helpful cooking tips`,
+      temperature: 0.7,
+      max_tokens: 1500,
+    });
 
-  if (!isFoodRelated) {
-    return "Sorry, I can only provide information and recipes related to food. Please ask me about a dish or ingredient!";
+    return response.text;
+  } catch (error) {
+    console.error("Cohere API Error:", error);
+    throw new Error(`Failed to generate recipe: ${error.message}`);
   }
-
-  const response = await cohere.generate({
-    model: "command",
-    prompt: `Give me a detailed step-by-step recipe for making ${foodName}. Include ingredients and cooking instructions.`,
-    max_tokens: 1500,
-    temperature: 0.8,
-  });
-  return response.generations[0].text.trim();
 };
